@@ -1,0 +1,2335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Number Farm</title>
+  <style>
+    /* === RESET & VARIABLES === */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --sky-blue: #87CEEB;
+      --grass-green: #4CAF50;
+      --barn-red: #E74C3C;
+      --sunshine-yellow: #FFD93D;
+      --dirt-brown: #8B6914;
+      --btn-primary: #FF6B6B;
+      --btn-secondary: #4ECDC4;
+      --btn-success: #2ECC71;
+      --btn-wrong: #FF8A80;
+      --bg-cream: #FFF8E7;
+      --text-dark: #2C3E50;
+      --text-light: #FFFFFF;
+      --shadow-soft: 0 4px 15px rgba(0,0,0,0.1);
+      --shadow-btn: 0 6px 0 rgba(0,0,0,0.15);
+      --btn-min-size: 80px;
+      --choice-btn-size: 100px;
+      --animal-size: 3rem;
+      --border-radius: 20px;
+    }
+
+    html, body {
+      height: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Arial Rounded MT Bold', 'Nunito', system-ui, sans-serif;
+      background: var(--bg-cream);
+      color: var(--text-dark);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* === SCREEN MANAGEMENT === */
+    .screen {
+      display: none;
+      width: 100%;
+      min-height: 100dvh;
+      padding: 20px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .screen.active {
+      display: flex;
+      animation: fadeSlideIn 0.3s ease-out;
+    }
+
+    /* === SPLASH SCREEN === */
+    .farm-scene {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      height: 200px;
+      background: linear-gradient(to bottom, var(--sky-blue) 65%, var(--grass-green) 65%);
+      border-radius: 25px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 15px;
+    }
+
+    .sun {
+      position: absolute;
+      top: 15px;
+      right: 25px;
+      width: 50px;
+      height: 50px;
+      background: var(--sunshine-yellow);
+      border-radius: 50%;
+      box-shadow: 0 0 20px rgba(255, 217, 61, 0.6);
+    }
+
+    .cloud {
+      position: absolute;
+      font-size: 2.5rem;
+      opacity: 0.8;
+      animation: floatCloud 6s ease-in-out infinite;
+    }
+
+    .cloud-1 { top: 10px; left: 15%; }
+    .cloud-2 { top: 35px; left: 55%; animation-delay: -3s; animation-duration: 8s; }
+
+    .barn {
+      position: absolute;
+      top: 25%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 3.5rem;
+    }
+
+    .title-animals {
+      display: flex;
+      gap: 5px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .bounce-animal {
+      font-size: 2rem;
+      display: inline-block;
+      animation: bounceIn 0.6s ease-out backwards;
+      animation-delay: var(--delay, 0s);
+    }
+
+    .game-title {
+      font-size: clamp(2.5rem, 8vw, 4rem);
+      font-weight: 900;
+      color: var(--barn-red);
+      text-shadow: 3px 3px 0 var(--sunshine-yellow);
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: clamp(1rem, 3vw, 1.4rem);
+      color: #666;
+      font-weight: 600;
+    }
+
+    /* === BUTTONS === */
+    .big-btn {
+      min-width: var(--btn-min-size);
+      min-height: var(--btn-min-size);
+      padding: 18px 40px;
+      border: none;
+      border-radius: var(--border-radius);
+      font-size: clamp(1.2rem, 4vw, 1.8rem);
+      font-weight: 700;
+      color: var(--text-light);
+      background: var(--btn-primary);
+      box-shadow: var(--shadow-btn);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .big-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.15);
+    }
+
+    .big-btn.secondary {
+      background: var(--btn-secondary);
+    }
+
+    .play-btn {
+      font-size: clamp(1.5rem, 5vw, 2.2rem);
+      padding: 22px 50px;
+      border-radius: 30px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .icon-btn {
+      background: rgba(255,255,255,0.8);
+      border: none;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      font-size: 1.5rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-soft);
+      transition: transform 0.1s;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.9);
+    }
+
+    .back-btn {
+      background: none;
+      border: 3px solid #ccc;
+      padding: 12px 25px;
+      border-radius: 15px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #888;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    /* === MENU SCREEN === */
+    .menu-title {
+      font-size: clamp(1.8rem, 6vw, 2.5rem);
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      max-width: 420px;
+      width: 100%;
+    }
+
+    .mode-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 18px 12px;
+      min-height: 115px;
+      border-radius: 25px;
+      background: white;
+      box-shadow: var(--shadow-soft);
+      border: 4px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .mode-card:active {
+      transform: scale(0.95);
+      border-color: var(--sunshine-yellow);
+    }
+
+    .mode-icon {
+      font-size: 2.5rem;
+    }
+
+    .mode-label {
+      font-size: clamp(0.9rem, 3vw, 1.15rem);
+      font-weight: 700;
+      color: var(--text-dark);
+      text-align: center;
+    }
+
+    .mode-stars {
+      font-size: 1.2rem;
+      color: var(--sunshine-yellow);
+      letter-spacing: 2px;
+    }
+
+    /* === GAME SCREEN === */
+    #game-screen {
+      justify-content: flex-start;
+      padding-top: 15px;
+      gap: 15px;
+    }
+
+    #game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 500px;
+      padding: 0 5px;
+    }
+
+    #score-display {
+      display: flex;
+      gap: 6px;
+      font-size: 1.8rem;
+    }
+
+    .star {
+      color: #ddd;
+      transition: color 0.3s;
+    }
+
+    .star.earned {
+      color: var(--sunshine-yellow);
+      animation: starEarned 0.6s ease-out;
+    }
+
+    #progress-display {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #999;
+      background: rgba(255,255,255,0.7);
+      padding: 6px 14px;
+      border-radius: 12px;
+    }
+
+    #game-question {
+      text-align: center;
+      padding: 10px;
+    }
+
+    .question-text {
+      font-size: clamp(1.4rem, 5vw, 2.2rem);
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .question-subtext {
+      font-size: clamp(0.9rem, 3vw, 1.2rem);
+      color: #888;
+      font-weight: 600;
+      margin-top: 5px;
+    }
+
+    #game-arena {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      min-height: 150px;
+      padding: 20px;
+      background: linear-gradient(to bottom, var(--sky-blue) 60%, var(--grass-green) 60%);
+      border-radius: 25px;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .animal-emoji {
+      font-size: var(--animal-size);
+      animation: bounceIn 0.5s ease-out backwards;
+      animation-delay: calc(var(--i, 0) * 0.12s);
+      display: inline-block;
+    }
+
+    .animal-emoji.small {
+      font-size: calc(var(--animal-size) * 0.7);
+    }
+
+    .animal-emoji.idle {
+      animation: wobble 2s ease-in-out infinite;
+      animation-delay: calc(var(--i, 0) * 0.3s);
+    }
+
+    .animal-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px;
+    }
+
+    .operator-symbol {
+      font-size: clamp(2rem, 6vw, 3rem);
+      font-weight: 900;
+      color: var(--text-light);
+      text-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+    }
+
+    .target-number {
+      font-size: clamp(5rem, 18vw, 9rem);
+      font-weight: 900;
+      color: var(--barn-red);
+      text-shadow: 4px 4px 0 var(--sunshine-yellow);
+      animation: bounceIn 0.6s ease-out;
+      line-height: 1;
+    }
+
+    #game-choices {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      padding: 10px;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .choice-btn {
+      min-width: var(--choice-btn-size);
+      min-height: var(--choice-btn-size);
+      border-radius: 50%;
+      font-size: clamp(1.8rem, 6vw, 2.5rem);
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--btn-secondary);
+    }
+
+    .choice-btn.correct {
+      animation: correctPulse 0.6s ease;
+      background: var(--btn-success) !important;
+    }
+
+    .choice-btn.wrong {
+      animation: wrongShake 0.5s ease;
+      background: var(--btn-wrong) !important;
+    }
+
+    .group-choice-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 16px;
+      min-width: 130px;
+      min-height: 120px;
+      background: white;
+      border: 4px solid #e0e0e0;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.1s;
+      flex: 1;
+      max-width: 220px;
+    }
+
+    .group-choice-btn:active {
+      transform: scale(0.95);
+    }
+
+    .group-choice-btn.correct {
+      animation: correctPulse 0.6s ease;
+      border-color: var(--btn-success) !important;
+      background: #e8f8f0 !important;
+    }
+
+    .group-choice-btn.wrong {
+      animation: wrongShake 0.5s ease;
+      border-color: var(--btn-wrong) !important;
+      background: #fef0ef !important;
+    }
+
+    .group-animals {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .group-count {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text-dark);
+      opacity: 0.5;
+    }
+
+    /* === OVERLAYS === */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #celebration-overlay {
+      background: rgba(255, 255, 255, 0.88);
+    }
+
+    .celebration-content {
+      text-align: center;
+      animation: bounceIn 0.4s ease-out;
+      position: relative;
+      z-index: 2;
+    }
+
+    .celebration-emoji {
+      font-size: 6rem;
+      display: block;
+      animation: celebrationPop 0.6s ease-out;
+    }
+
+    .celebration-text {
+      font-size: clamp(2rem, 7vw, 3rem);
+      font-weight: 900;
+      color: var(--btn-primary);
+      margin-top: 10px;
+      text-shadow: 2px 2px 0 var(--sunshine-yellow);
+    }
+
+    .celebration-claps {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .clap-emoji {
+      font-size: 2.5rem;
+      display: inline-block;
+      animation: clapBounce 0.4s ease-in-out infinite alternate;
+      animation-delay: calc(var(--i, 0) * 0.12s);
+    }
+
+    .floating-emoji {
+      position: absolute;
+      font-size: 2rem;
+      animation: floatUp 1.8s ease-out forwards;
+      animation-delay: calc(var(--d, 0) * 1ms);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #encouragement-overlay {
+      background: rgba(255, 248, 231, 0.92);
+    }
+
+    .encouragement-content {
+      text-align: center;
+      animation: bounceIn 0.4s ease-out;
+    }
+
+    .encouragement-emoji {
+      font-size: 4rem;
+      display: block;
+    }
+
+    .encouragement-text {
+      font-size: clamp(1.5rem, 5vw, 2rem);
+      font-weight: 700;
+      color: var(--text-dark);
+      margin-top: 10px;
+    }
+
+    .confetti-container {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      animation: confettiFall 2.5s ease-in forwards;
+      animation-delay: calc(var(--i) * 0.08s);
+      left: calc(var(--x) * 1%);
+    }
+
+    /* === RESULTS SCREEN === */
+    .results-title {
+      font-size: clamp(2rem, 7vw, 3rem);
+      font-weight: 900;
+      color: var(--barn-red);
+    }
+
+    #results-stars {
+      display: flex;
+      gap: 15px;
+      font-size: 3.5rem;
+    }
+
+    .result-star {
+      color: #ddd;
+    }
+
+    .result-star.earned {
+      color: var(--sunshine-yellow);
+      animation: starEarned 0.6s ease-out backwards;
+      animation-delay: calc(var(--i, 0) * 0.3s);
+    }
+
+    #results-message {
+      font-size: clamp(1.1rem, 4vw, 1.5rem);
+      font-weight: 600;
+      color: #666;
+      text-align: center;
+      max-width: 300px;
+    }
+
+    .results-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* === ANIMATIONS === */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes bounceIn {
+      0%   { transform: scale(0) rotate(-10deg); opacity: 0; }
+      50%  { transform: scale(1.3) rotate(5deg); opacity: 1; }
+      70%  { transform: scale(0.9) rotate(-2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    @keyframes wobble {
+      0%, 100% { transform: rotate(-3deg); }
+      50%      { transform: rotate(3deg); }
+    }
+
+    @keyframes correctPulse {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      20%      { transform: translateX(-8px); }
+      40%      { transform: translateX(8px); }
+      60%      { transform: translateX(-5px); }
+      80%      { transform: translateX(5px); }
+    }
+
+    @keyframes confettiFall {
+      0%   { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    @keyframes starEarned {
+      0%   { transform: scale(0) rotate(-180deg); }
+      60%  { transform: scale(1.4) rotate(10deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    @keyframes floatCloud {
+      0%, 100% { transform: translateX(0); }
+      50%      { transform: translateX(30px); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.05); }
+    }
+
+    @keyframes celebrationPop {
+      0%   { transform: scale(0) rotate(-20deg); }
+      40%  { transform: scale(1.5) rotate(10deg); }
+      60%  { transform: scale(0.85) rotate(-5deg); }
+      80%  { transform: scale(1.15) rotate(2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    @keyframes clapBounce {
+      0%   { transform: scale(1) rotate(-8deg); }
+      100% { transform: scale(1.2) rotate(8deg); }
+    }
+
+    @keyframes floatUp {
+      0%   { transform: translateY(0) scale(1); opacity: 1; }
+      60%  { opacity: 1; }
+      100% { transform: translateY(-200px) scale(0.5) rotate(30deg); opacity: 0; }
+    }
+
+    /* === AGE SELECTION SCREEN === */
+    .age-title {
+      font-size: clamp(1.6rem, 5vw, 2.2rem);
+      font-weight: 800;
+      color: var(--text-dark);
+      text-align: center;
+    }
+
+    .age-subtitle {
+      font-size: clamp(0.9rem, 3vw, 1.1rem);
+      color: #888;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .age-grid {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 500px;
+      width: 100%;
+    }
+
+    .age-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 28px 24px;
+      min-width: 160px;
+      min-height: 180px;
+      flex: 1;
+      max-width: 220px;
+      border-radius: 30px;
+      border: 5px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .age-card:active {
+      transform: scale(0.95);
+    }
+
+    .age-card-little {
+      background: linear-gradient(135deg, #FFF8E1, #FFECB3);
+      border-color: #FFD54F;
+    }
+
+    .age-card-big {
+      background: linear-gradient(135deg, #E8F5E9, #C8E6C9);
+      border-color: #66BB6A;
+    }
+
+    .age-card-icon {
+      font-size: 3.5rem;
+    }
+
+    .age-card-label {
+      font-size: clamp(1.1rem, 3.5vw, 1.4rem);
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .age-card-range {
+      font-size: clamp(0.85rem, 2.5vw, 1rem);
+      font-weight: 600;
+      color: #888;
+    }
+
+    .menu-age-label {
+      font-size: clamp(0.8rem, 2.5vw, 1rem);
+      font-weight: 600;
+      color: #999;
+      background: rgba(255,255,255,0.7);
+      padding: 4px 14px;
+      border-radius: 10px;
+    }
+
+    .switch-btn {
+      background: none;
+      border: 2px solid #ccc;
+      padding: 8px 18px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #888;
+      cursor: pointer;
+    }
+
+    /* === SUBTRACTION MODE === */
+    .animal-emoji.leaving {
+      position: relative;
+      transition: transform 0.8s ease-in, opacity 0.8s ease-in;
+    }
+
+    .animal-emoji.walk-away {
+      transform: translateX(60px) scaleX(-1);
+      opacity: 0.15;
+    }
+
+    .animal-emoji.walk-away::after {
+      content: '\274C';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scaleX(-1);
+      font-size: 1.2rem;
+      pointer-events: none;
+    }
+
+    /* === SEQUENCE MODE === */
+    .sequence-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .seq-number {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: clamp(48px, 12vw, 68px);
+      height: clamp(48px, 12vw, 68px);
+      border-radius: 15px;
+      background: white;
+      font-size: clamp(1.5rem, 5vw, 2.2rem);
+      font-weight: 900;
+      color: var(--text-dark);
+      box-shadow: var(--shadow-soft);
+      animation: bounceIn 0.5s ease-out backwards;
+      animation-delay: calc(var(--i, 0) * 0.15s);
+    }
+
+    .seq-missing {
+      background: var(--sunshine-yellow);
+      color: var(--barn-red);
+      border: 3px dashed var(--barn-red);
+      animation: pulse 1.5s ease-in-out infinite;
+      font-size: clamp(2rem, 6vw, 2.8rem);
+    }
+
+    .seq-arrow {
+      font-size: clamp(0.8rem, 2.5vw, 1.2rem);
+      opacity: 0.4;
+    }
+
+    /* === SORTING MODE === */
+    .sort-btn {
+      min-width: var(--choice-btn-size);
+      min-height: var(--choice-btn-size);
+      border-radius: 50%;
+      font-size: clamp(1.8rem, 6vw, 2.5rem);
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--btn-secondary);
+      transition: transform 0.2s, opacity 0.3s;
+    }
+
+    .sort-btn.sort-placed {
+      opacity: 0.25;
+      transform: scale(0.75);
+      pointer-events: none;
+    }
+
+    .sort-btn.correct {
+      animation: correctPulse 0.6s ease;
+      background: var(--btn-success) !important;
+    }
+
+    .sort-btn.wrong {
+      animation: wrongShake 0.5s ease;
+      background: var(--btn-wrong) !important;
+    }
+
+    .sort-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: clamp(48px, 12vw, 68px);
+      height: clamp(48px, 12vw, 68px);
+      border-radius: 15px;
+      background: rgba(255,255,255,0.4);
+      border: 3px dashed rgba(255,255,255,0.7);
+      font-size: clamp(1.5rem, 5vw, 2.2rem);
+      font-weight: 900;
+      color: rgba(255,255,255,0.4);
+      animation: bounceIn 0.5s ease-out backwards;
+      animation-delay: calc(var(--i, 0) * 0.15s);
+    }
+
+    .sort-slot-filled {
+      background: white;
+      border: 3px solid var(--btn-success);
+      color: var(--text-dark);
+      animation: correctPulse 0.4s ease;
+    }
+
+    /* === SHAPE COUNTING MODE === */
+    .shape-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+    }
+
+    .shape-item {
+      width: clamp(36px, 9vw, 50px);
+      height: clamp(36px, 9vw, 50px);
+      animation: bounceIn 0.5s ease-out backwards;
+      animation-delay: calc(var(--i, 0) * 0.08s);
+      display: inline-block;
+    }
+
+    .shape-target {
+      filter: drop-shadow(0 0 6px rgba(0,0,0,0.2));
+    }
+
+    .shape-circle {
+      border-radius: 50%;
+      background: var(--shape-color);
+    }
+
+    .shape-square {
+      border-radius: 5px;
+      background: var(--shape-color);
+    }
+
+    .shape-triangle {
+      width: 0 !important;
+      height: 0 !important;
+      border-left: clamp(18px, 4.5vw, 25px) solid transparent;
+      border-right: clamp(18px, 4.5vw, 25px) solid transparent;
+      border-bottom: clamp(36px, 9vw, 50px) solid var(--shape-color);
+      background: none !important;
+    }
+
+    .shape-star {
+      background: var(--shape-color);
+      clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    }
+
+    /* === RESPONSIVE === */
+    @media (max-width: 400px) {
+      .mode-grid {
+        grid-template-columns: repeat(2, 1fr);
+        max-width: 300px;
+      }
+      .mode-card {
+        min-height: 90px;
+        padding: 12px 8px;
+      }
+      .mode-icon {
+        font-size: 1.8rem;
+      }
+      .mode-label {
+        font-size: 0.75rem;
+      }
+      :root {
+        --choice-btn-size: 80px;
+        --animal-size: 2.5rem;
+      }
+    }
+
+    @media (min-width: 600px) {
+      :root {
+        --animal-size: 3.5rem;
+        --choice-btn-size: 120px;
+      }
+      .group-choice-btn {
+        min-width: 160px;
+        min-height: 150px;
+      }
+    }
+
+    @media (min-width: 900px) {
+      :root {
+        --animal-size: 4.5rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SPLASH SCREEN -->
+  <div id="splash-screen" class="screen active">
+    <div class="farm-scene">
+      <div class="sun"></div>
+      <div class="cloud cloud-1">&#9729;</div>
+      <div class="cloud cloud-2">&#9729;</div>
+      <div class="barn">&#127960;</div>
+      <div class="title-animals">
+        <span class="bounce-animal" style="--delay:0s" aria-label="cow">&#x1F404;</span>
+        <span class="bounce-animal" style="--delay:0.15s" aria-label="pig">&#x1F437;</span>
+        <span class="bounce-animal" style="--delay:0.3s" aria-label="chicken">&#x1F414;</span>
+        <span class="bounce-animal" style="--delay:0.45s" aria-label="horse">&#x1F434;</span>
+        <span class="bounce-animal" style="--delay:0.6s" aria-label="sheep">&#x1F411;</span>
+        <span class="bounce-animal" style="--delay:0.75s" aria-label="bunny">&#x1F430;</span>
+      </div>
+    </div>
+    <h1 class="game-title">Number Farm</h1>
+    <p class="subtitle">Let's count the animals!</p>
+    <button class="big-btn play-btn" id="btn-play" aria-label="Play the game">Play!</button>
+  </div>
+
+  <!-- AGE SELECTION SCREEN -->
+  <div id="age-screen" class="screen">
+    <h2 class="age-title">Who's Playing?</h2>
+    <p class="age-subtitle">Pick your age group!</p>
+    <div class="age-grid">
+      <button class="age-card age-card-little" data-age="little" aria-label="Ages 2 to 4">
+        <span class="age-card-icon">&#x1F423;</span>
+        <span class="age-card-label">Little Farmers</span>
+        <span class="age-card-range">Ages 2-4</span>
+      </button>
+      <button class="age-card age-card-big" data-age="big" aria-label="Ages 5 to 7">
+        <span class="age-card-icon">&#x1F413;</span>
+        <span class="age-card-label">Big Farmers</span>
+        <span class="age-card-range">Ages 5-7</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MENU SCREEN -->
+  <div id="menu-screen" class="screen">
+    <span class="menu-age-label" id="menu-age-label"></span>
+    <h2 class="menu-title">Pick a Game!</h2>
+    <div class="mode-grid">
+      <button class="mode-card" data-mode="counting" aria-label="Count Animals game">
+        <span class="mode-icon">&#x1F522;</span>
+        <span class="mode-label">Count Animals</span>
+        <span class="mode-stars" id="stars-counting">&#9734;&#9734;&#9734;</span>
+      </button>
+      <button class="mode-card" data-mode="addition" aria-label="Add Animals game">
+        <span class="mode-icon">&#x2795;</span>
+        <span class="mode-label">Add Animals</span>
+        <span class="mode-stars" id="stars-addition">&#9734;&#9734;&#9734;</span>
+      </button>
+      <button class="mode-card" data-mode="comparison" aria-label="More or Less game">
+        <span class="mode-icon">&#x2696;&#xFE0F;</span>
+        <span class="mode-label">More or Less</span>
+        <span class="mode-stars" id="stars-comparison">&#9734;&#9734;&#9734;</span>
+      </button>
+      <button class="mode-card" data-mode="recognition" aria-label="Find the Number game">
+        <span class="mode-icon">&#x1F440;</span>
+        <span class="mode-label">Find the Number</span>
+        <span class="mode-stars" id="stars-recognition">&#9734;&#9734;&#9734;</span>
+      </button>
+      <button class="mode-card" data-mode="subtraction" aria-label="Take Away game">
+        <span class="mode-icon">&#x2796;</span>
+        <span class="mode-label">Take Away</span>
+        <span class="mode-stars" id="stars-subtraction">&#9734;&#9734;&#9734;</span>
+      </button>
+      <button class="mode-card" data-mode="sequence" aria-label="What's Missing game">
+        <span class="mode-icon">&#x1F9E9;</span>
+        <span class="mode-label">What's Missing?</span>
+        <span class="mode-stars" id="stars-sequence">&#9734;&#9734;&#9734;</span>
+      </button>
+      <button class="mode-card" data-mode="sorting" aria-label="Put in Order game">
+        <span class="mode-icon">&#x1F4CA;</span>
+        <span class="mode-label">Put in Order</span>
+        <span class="mode-stars" id="stars-sorting">&#9734;&#9734;&#9734;</span>
+      </button>
+      <button class="mode-card" data-mode="shapecounting" aria-label="Count Shapes game">
+        <span class="mode-icon">&#x1F534;</span>
+        <span class="mode-label">Count Shapes</span>
+        <span class="mode-stars" id="stars-shapecounting">&#9734;&#9734;&#9734;</span>
+      </button>
+    </div>
+    <button class="switch-btn" id="btn-switch-age" aria-label="Switch age group">&#x1F504; Switch Age Group</button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="game-screen" class="screen">
+    <div id="game-header">
+      <button class="icon-btn" id="btn-back-game" aria-label="Go back to menu">&#x2B05;&#xFE0F;</button>
+      <div id="score-display">
+        <span class="star" id="star-1">&#9734;</span>
+        <span class="star" id="star-2">&#9734;</span>
+        <span class="star" id="star-3">&#9734;</span>
+      </div>
+      <div id="progress-display">
+        <span id="question-num">1</span>/<span id="question-total">5</span>
+      </div>
+    </div>
+    <div id="game-question"></div>
+    <div id="game-arena"></div>
+    <div id="game-choices"></div>
+  </div>
+
+  <!-- CELEBRATION OVERLAY -->
+  <div id="celebration-overlay" class="overlay">
+    <div class="confetti-container" id="confetti-container"></div>
+    <div id="floating-emojis-container"></div>
+    <div class="celebration-content">
+      <span class="celebration-emoji">&#x1F31F;</span>
+      <p class="celebration-text">Great Job!</p>
+      <div class="celebration-claps">
+        <span class="clap-emoji" style="--i:0">&#x1F44F;</span>
+        <span class="clap-emoji" style="--i:1">&#x1F44F;</span>
+        <span class="clap-emoji" style="--i:2">&#x1F44F;</span>
+        <span class="clap-emoji" style="--i:3">&#x1F44F;</span>
+        <span class="clap-emoji" style="--i:4">&#x1F44F;</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENCOURAGEMENT OVERLAY -->
+  <div id="encouragement-overlay" class="overlay">
+    <div class="encouragement-content">
+      <span class="encouragement-emoji">&#x1F917;</span>
+      <p class="encouragement-text">Almost! Try again!</p>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="results-screen" class="screen">
+    <h2 class="results-title">Amazing Work!</h2>
+    <div id="results-stars"></div>
+    <p id="results-message"></p>
+    <div class="results-buttons">
+      <button class="big-btn" id="btn-play-again" aria-label="Play again">Play Again!</button>
+      <button class="big-btn secondary" id="btn-back-results" aria-label="Go back to menu">&#x1F3E0; Menu</button>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    'use strict';
+
+    // === CONSTANTS ===
+    var ANIMALS = ['\u{1F404}','\u{1F437}','\u{1F414}','\u{1F434}','\u{1F411}','\u{1F430}'];
+    var ANIMAL_NAMES = ['cow','pig','chicken','horse','sheep','bunny'];
+    var ANIMAL_NAMES_PLURAL = ['cows','pigs','chickens','horses','sheep','bunnies'];
+    var AGE_CONFIG = {
+      little: {
+        label: 'Little Farmers (2-4)',
+        modes: ['counting', 'addition', 'comparison', 'recognition'],
+        questionsPerRound: 5,
+        diffMin: 1,
+        diffMax: 3,
+        diffStart: 1
+      },
+      big: {
+        label: 'Big Farmers (5-7)',
+        modes: ['counting', 'addition', 'comparison', 'recognition', 'subtraction', 'sequence', 'sorting', 'shapecounting'],
+        questionsPerRound: 7,
+        diffMin: 2,
+        diffMax: 6,
+        diffStart: 2
+      }
+    };
+
+    function getQuestionsPerRound() {
+      return AGE_CONFIG[state.ageGroup || 'little'].questionsPerRound;
+    }
+
+    var SHAPES = [
+      { name: 'circle',   namePlural: 'circles',   cssClass: 'shape-circle',   color: '#FF6B6B' },
+      { name: 'square',   namePlural: 'squares',    cssClass: 'shape-square',   color: '#4ECDC4' },
+      { name: 'triangle', namePlural: 'triangles',  cssClass: 'shape-triangle', color: '#FFD93D' },
+      { name: 'star',     namePlural: 'stars',      cssClass: 'shape-star',     color: '#A29BFE' }
+    ];
+
+    var CELEBRATION_PHRASES = [
+      'Great Job!', 'Amazing!', 'Wow!', 'You did it!', 'Fantastic!', 'Super!'
+    ];
+    var CELEBRATION_EMOJIS = ['\u{1F31F}','\u{1F389}','\u2B50','\u{1F973}','\u{1F38A}','\u{1F4AB}'];
+
+    var ENCOURAGEMENT_PHRASES = [
+      'Almost! Try again!', 'So close!', 'You can do it!', 'One more try!'
+    ];
+    var ENCOURAGEMENT_EMOJIS = ['\u{1F917}','\u{1F4AA}','\u{1F60A}','\u{1F308}'];
+
+    // === STATE ===
+    function makeStarsObj() {
+      return { counting:0, addition:0, comparison:0, recognition:0, subtraction:0, sequence:0, sorting:0, shapecounting:0 };
+    }
+    function makeDiffObj(start) {
+      return { counting:start, addition:start, comparison:start, recognition:start, subtraction:start, sequence:start, sorting:start, shapecounting:start };
+    }
+
+    var state = {
+      currentScreen: 'splash',
+      currentMode: null,
+      ageGroup: null,
+      questionIndex: 0,
+      correctCount: 0,
+      streak: 0,
+      answerLocked: false,
+      currentQuestion: null,
+      difficulty: {
+        little: makeDiffObj(1),
+        big: makeDiffObj(2)
+      },
+      bestStars: {
+        little: makeStarsObj(),
+        big: makeStarsObj()
+      },
+      sequentialProgress: [],
+      audioCtx: null,
+      audioInitialized: false
+    };
+
+    // helpers to access current age group's data
+    function getDifficulty(mode) {
+      return state.difficulty[state.ageGroup][mode];
+    }
+    function setDifficulty(mode, val) {
+      state.difficulty[state.ageGroup][mode] = val;
+    }
+    function getBestStars(mode) {
+      return state.bestStars[state.ageGroup][mode];
+    }
+    function setBestStars(mode, val) {
+      state.bestStars[state.ageGroup][mode] = val;
+    }
+
+    // === DOM REFERENCES ===
+    var dom = {};
+
+    function cacheDom() {
+      dom.splashScreen = document.getElementById('splash-screen');
+      dom.menuScreen = document.getElementById('menu-screen');
+      dom.gameScreen = document.getElementById('game-screen');
+      dom.resultsScreen = document.getElementById('results-screen');
+      dom.celebrationOverlay = document.getElementById('celebration-overlay');
+      dom.encouragementOverlay = document.getElementById('encouragement-overlay');
+      dom.confettiContainer = document.getElementById('confetti-container');
+
+      dom.gameQuestion = document.getElementById('game-question');
+      dom.gameArena = document.getElementById('game-arena');
+      dom.gameChoices = document.getElementById('game-choices');
+      dom.questionNum = document.getElementById('question-num');
+      dom.questionTotal = document.getElementById('question-total');
+
+      dom.stars = [
+        document.getElementById('star-1'),
+        document.getElementById('star-2'),
+        document.getElementById('star-3')
+      ];
+
+      dom.modeStars = {
+        counting: document.getElementById('stars-counting'),
+        addition: document.getElementById('stars-addition'),
+        comparison: document.getElementById('stars-comparison'),
+        recognition: document.getElementById('stars-recognition'),
+        subtraction: document.getElementById('stars-subtraction'),
+        sequence: document.getElementById('stars-sequence'),
+        sorting: document.getElementById('stars-sorting'),
+        shapecounting: document.getElementById('stars-shapecounting')
+      };
+    }
+
+    // === UTILITY FUNCTIONS ===
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function shuffle(arr) {
+      var a = arr.slice();
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+      }
+      return a;
+    }
+
+    function generateChoices(correct, min, max, numChoices) {
+      var choices = [correct];
+      var attempts = 0;
+      while (choices.length < numChoices && attempts < 100) {
+        var d = randInt(min, max);
+        if (choices.indexOf(d) === -1) {
+          choices.push(d);
+        }
+        attempts++;
+      }
+      // fallback if range is too small
+      var fallback = 1;
+      while (choices.length < numChoices) {
+        var candidate = correct + fallback;
+        if (candidate >= min && candidate <= max + 3 && choices.indexOf(candidate) === -1) {
+          choices.push(candidate);
+        }
+        fallback++;
+        if (fallback > 20) break;
+      }
+      return shuffle(choices);
+    }
+
+    // === SCREEN MANAGER ===
+    var screenIds = ['splash-screen', 'age-screen', 'menu-screen', 'game-screen', 'results-screen'];
+
+    function showScreen(screenId) {
+      screenIds.forEach(function(id) {
+        var el = document.getElementById(id);
+        if (id === screenId) {
+          el.classList.add('active');
+        } else {
+          el.classList.remove('active');
+        }
+      });
+    }
+
+    function showOverlay(overlayId, duration) {
+      return new Promise(function(resolve) {
+        var el = document.getElementById(overlayId);
+        el.classList.add('visible');
+        setTimeout(function() {
+          el.classList.remove('visible');
+          resolve();
+        }, duration);
+      });
+    }
+
+    // === SOUND SYSTEM ===
+    var Sound = {
+      init: function() {
+        if (!state.audioCtx) {
+          state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume();
+        }
+        state.audioInitialized = true;
+      },
+
+      playTone: function(frequency, duration, type, volume) {
+        if (!state.audioInitialized || !state.audioCtx) return;
+        type = type || 'sine';
+        volume = volume !== undefined ? volume : 0.3;
+        try {
+          var ctx = state.audioCtx;
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(frequency, ctx.currentTime);
+          gain.gain.setValueAtTime(volume, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + duration);
+        } catch(e) { /* ignore audio errors */ }
+      },
+
+      playCorrect: function() {
+        // Jingle + clapping + yay
+        this.playTone(523.25, 0.15, 'sine');
+        var self = this;
+        setTimeout(function() { self.playTone(659.25, 0.3, 'sine'); }, 150);
+        setTimeout(function() { self.playClapping(4); }, 200);
+        setTimeout(function() { self.playYay(0); }, 100);
+      },
+
+      playCelebration: function() {
+        // Full fanfare + cheering crowd + clapping burst
+        this.playTone(523.25, 0.2, 'sine');
+        var self = this;
+        setTimeout(function() { self.playTone(659.25, 0.2, 'sine'); }, 200);
+        setTimeout(function() { self.playTone(783.99, 0.4, 'sine'); }, 400);
+        setTimeout(function() { self.playYay(0); }, 300);
+        setTimeout(function() { self.playCheering(1.8); }, 500);
+        setTimeout(function() { self.playClapping(6); }, 600);
+        setTimeout(function() { self.playClapping(4); }, 1200);
+      },
+
+      playWrong: function() {
+        this.playTone(350, 0.2, 'triangle', 0.2);
+        var self = this;
+        setTimeout(function() { self.playTone(300, 0.3, 'triangle', 0.15); }, 200);
+      },
+
+      playTap: function() {
+        this.playTone(800, 0.05, 'square', 0.1);
+      },
+
+      playStar: function() {
+        this.playTone(880, 0.1, 'sine', 0.25);
+        var self = this;
+        setTimeout(function() { self.playTone(1108.73, 0.3, 'sine', 0.2); }, 100);
+      },
+
+      // Synthesize a single clap using filtered noise burst
+      playClap: function(delay, volume) {
+        if (!state.audioInitialized || !state.audioCtx) return;
+        delay = delay || 0;
+        volume = volume !== undefined ? volume : 0.4;
+        try {
+          var ctx = state.audioCtx;
+          var t = ctx.currentTime + delay;
+          // White noise buffer (very short burst)
+          var bufferSize = Math.floor(ctx.sampleRate * 0.06);
+          var buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          var data = buffer.getChannelData(0);
+          for (var i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 3);
+          }
+          var source = ctx.createBufferSource();
+          source.buffer = buffer;
+          // Bandpass filter to shape noise into a clap
+          var filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(2500, t);
+          filter.Q.setValueAtTime(0.6, t);
+          var gain = ctx.createGain();
+          gain.gain.setValueAtTime(volume, t);
+          gain.gain.exponentialRampToValueAtTime(0.01, t + 0.08);
+          source.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          source.start(t);
+          source.stop(t + 0.1);
+        } catch(e) {}
+      },
+
+      // Rapid clapping pattern (3-5 claps)
+      playClapping: function(numClaps) {
+        numClaps = numClaps || 3;
+        var self = this;
+        for (var i = 0; i < numClaps; i++) {
+          self.playClap(i * 0.15, 0.35 + Math.random() * 0.1);
+        }
+      },
+
+      // Cheering crowd: layered filtered noise with pitch variation
+      playCheering: function(duration) {
+        if (!state.audioInitialized || !state.audioCtx) return;
+        duration = duration || 1.5;
+        try {
+          var ctx = state.audioCtx;
+          var t = ctx.currentTime;
+          var sampleCount = Math.floor(ctx.sampleRate * duration);
+          var buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+          var data = buffer.getChannelData(0);
+          // Modulated noise to simulate crowd cheering
+          for (var i = 0; i < sampleCount; i++) {
+            var env = Math.sin(Math.PI * i / sampleCount); // fade in/out
+            var wobble = 1 + 0.3 * Math.sin(2 * Math.PI * 5 * i / ctx.sampleRate); // 5Hz modulation
+            data[i] = (Math.random() * 2 - 1) * env * wobble * 0.3;
+          }
+          var source = ctx.createBufferSource();
+          source.buffer = buffer;
+          // Higher bandpass to sound like excited voices
+          var filter1 = ctx.createBiquadFilter();
+          filter1.type = 'bandpass';
+          filter1.frequency.setValueAtTime(1800, t);
+          filter1.Q.setValueAtTime(0.4, t);
+          // Second layer for fullness
+          var filter2 = ctx.createBiquadFilter();
+          filter2.type = 'highpass';
+          filter2.frequency.setValueAtTime(500, t);
+          var gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.25, t);
+          gain.gain.linearRampToValueAtTime(0.35, t + duration * 0.3);
+          gain.gain.linearRampToValueAtTime(0.0, t + duration);
+          source.connect(filter1);
+          filter1.connect(filter2);
+          filter2.connect(gain);
+          gain.connect(ctx.destination);
+          source.start(t);
+          source.stop(t + duration);
+        } catch(e) {}
+      },
+
+      // "Yay!" rising whistle sound
+      playYay: function(delay) {
+        if (!state.audioInitialized || !state.audioCtx) return;
+        delay = delay || 0;
+        try {
+          var ctx = state.audioCtx;
+          var t = ctx.currentTime + delay;
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(600, t);
+          osc.frequency.linearRampToValueAtTime(1200, t + 0.25);
+          osc.frequency.setValueAtTime(1200, t + 0.25);
+          osc.frequency.linearRampToValueAtTime(1400, t + 0.5);
+          gain.gain.setValueAtTime(0.2, t);
+          gain.gain.setValueAtTime(0.25, t + 0.2);
+          gain.gain.exponentialRampToValueAtTime(0.01, t + 0.55);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.6);
+        } catch(e) {}
+      }
+    };
+
+    // === STAR DISPLAY ===
+    function updateStarDisplay() {
+      var qpr = getQuestionsPerRound();
+      var thresholds = [Math.ceil(qpr * 0.4), Math.ceil(qpr * 0.6), qpr];
+      thresholds.forEach(function(threshold, i) {
+        if (state.correctCount >= threshold && !dom.stars[i].classList.contains('earned')) {
+          dom.stars[i].classList.add('earned');
+          dom.stars[i].textContent = '\u2605';
+          Sound.playStar();
+        }
+      });
+    }
+
+    function resetStarDisplay() {
+      dom.stars.forEach(function(star) {
+        star.classList.remove('earned');
+        star.textContent = '\u2606';
+      });
+    }
+
+    function updateMenuStars() {
+      var stars = state.bestStars[state.ageGroup] || makeStarsObj();
+      Object.keys(stars).forEach(function(mode) {
+        var count = stars[mode];
+        var display = '\u2605'.repeat(count) + '\u2606'.repeat(3 - count);
+        if (dom.modeStars[mode]) {
+          dom.modeStars[mode].textContent = display;
+        }
+      });
+    }
+
+    // === FEEDBACK ===
+    var Feedback = {
+      showCelebration: function() {
+        var idx = Math.floor(Math.random() * CELEBRATION_PHRASES.length);
+        dom.celebrationOverlay.querySelector('.celebration-text').textContent = CELEBRATION_PHRASES[idx];
+        dom.celebrationOverlay.querySelector('.celebration-emoji').textContent = CELEBRATION_EMOJIS[idx];
+
+        // Generate confetti (more pieces for excitement)
+        dom.confettiContainer.innerHTML = '';
+        var colors = ['#FF6B6B','#4ECDC4','#FFD93D','#45B7D1','#96CEB4','#FF9FF3','#A29BFE','#FD79A8','#00CEC9'];
+        for (var i = 0; i < 35; i++) {
+          var piece = document.createElement('div');
+          piece.className = 'confetti-piece';
+          piece.style.setProperty('--i', i);
+          piece.style.setProperty('--x', Math.random() * 100);
+          piece.style.background = colors[i % colors.length];
+          dom.confettiContainer.appendChild(piece);
+        }
+
+        // Floating celebration emojis rising up from bottom
+        var floatContainer = document.getElementById('floating-emojis-container');
+        floatContainer.innerHTML = '';
+        var floatEmojis = ['\u{1F44F}','\u{1F389}','\u2B50','\u{1F31F}','\u{1F38A}','\u{1F60D}','\u{1F929}','\u{1F44D}'];
+        for (var j = 0; j < 10; j++) {
+          var fe = document.createElement('div');
+          fe.className = 'floating-emoji';
+          fe.textContent = floatEmojis[j % floatEmojis.length];
+          fe.style.left = (5 + Math.random() * 90) + '%';
+          fe.style.bottom = '10%';
+          fe.style.setProperty('--d', j * 120);
+          floatContainer.appendChild(fe);
+        }
+
+        Sound.playCorrect();
+        return showOverlay('celebration-overlay', 1800);
+      },
+
+      showEncouragement: function() {
+        var idx = Math.floor(Math.random() * ENCOURAGEMENT_PHRASES.length);
+        dom.encouragementOverlay.querySelector('.encouragement-text').textContent = ENCOURAGEMENT_PHRASES[idx];
+        dom.encouragementOverlay.querySelector('.encouragement-emoji').textContent = ENCOURAGEMENT_EMOJIS[idx];
+
+        Sound.playWrong();
+        return showOverlay('encouragement-overlay', 1500);
+      }
+    };
+
+    // === DIFFICULTY SYSTEM ===
+    var Difficulty = {
+      adjust: function(mode, correctCount) {
+        var cfg = AGE_CONFIG[state.ageGroup];
+        var current = getDifficulty(mode);
+        var pct = correctCount / getQuestionsPerRound();
+        if (pct >= 0.8 && current < cfg.diffMax) {
+          setDifficulty(mode, current + 1);
+        } else if (pct < 0.4 && current > cfg.diffMin) {
+          setDifficulty(mode, current - 1);
+        }
+      },
+
+      getLevel: function(mode) {
+        return getDifficulty(mode);
+      },
+
+      getMaxNum: function(mode) {
+        // levels 1-6: [3, 5, 7, 10, 15, 20]
+        var maxNums = [3, 5, 7, 10, 15, 20];
+        var level = getDifficulty(mode);
+        return maxNums[Math.min(level, 6) - 1];
+      },
+
+      getNumChoices: function(mode) {
+        return getDifficulty(mode) >= 3 ? 4 : 3;
+      }
+    };
+
+    // === RESULTS ===
+    function renderResults(stars) {
+      var container = document.getElementById('results-stars');
+      container.innerHTML = '';
+      for (var i = 0; i < 3; i++) {
+        var span = document.createElement('span');
+        span.className = 'result-star';
+        if (i < stars) {
+          span.textContent = '\u2605';
+          span.classList.add('earned');
+          span.style.setProperty('--i', i);
+        } else {
+          span.textContent = '\u2606';
+        }
+        container.appendChild(span);
+      }
+
+      var messages = [
+        "Good try! Let's play again!",
+        "Nice work! Keep going!",
+        "Great job! Almost perfect!",
+        "AMAZING! You're a superstar!"
+      ];
+      document.getElementById('results-message').textContent = messages[stars];
+    }
+
+    // === GAME MODES ===
+
+    // -- COUNTING --
+    var CountingMode = {
+      generate: function() {
+        var maxNum = Difficulty.getMaxNum('counting');
+        var count = randInt(1, maxNum);
+        var animalIdx = randInt(0, ANIMALS.length - 1);
+        var animal = ANIMALS[animalIdx];
+        var name = count === 1 ? ANIMAL_NAMES[animalIdx] : ANIMAL_NAMES_PLURAL[animalIdx];
+        var numChoices = Difficulty.getNumChoices('counting');
+        var choices = generateChoices(count, 1, maxNum, numChoices);
+
+        return {
+          correctAnswer: count,
+          choices: choices,
+          animals: Array(count).fill(animal),
+          questionText: 'How many ' + name + '?'
+        };
+      },
+
+      render: function(q) {
+        dom.gameQuestion.innerHTML = '<p class="question-text">' + q.questionText + '</p>';
+
+        dom.gameArena.innerHTML = q.animals.map(function(a, i) {
+          return '<span class="animal-emoji" style="--i:' + i + '" aria-label="animal">' + a + '</span>';
+        }).join('');
+
+        dom.gameChoices.innerHTML = q.choices.map(function(n) {
+          return '<button class="choice-btn big-btn" data-value="' + n + '" aria-label="' + n + '">' + n + '</button>';
+        }).join('');
+      }
+    };
+
+    // -- ADDITION --
+    var AdditionMode = {
+      generate: function() {
+        var maxSum = Difficulty.getMaxNum('addition');
+        var a = randInt(1, Math.max(1, maxSum - 1));
+        var b = randInt(1, Math.max(1, maxSum - a));
+        if (a + b > maxSum) b = maxSum - a;
+        if (b < 1) { a = 1; b = 1; }
+        var sum = a + b;
+
+        var animalIdx1 = randInt(0, ANIMALS.length - 1);
+        var animal1 = ANIMALS[animalIdx1];
+        var animal2 = animal1;
+        if (getDifficulty('addition') >= 3) {
+          var animalIdx2 = randInt(0, ANIMALS.length - 1);
+          animal2 = ANIMALS[animalIdx2];
+        }
+
+        var numChoices = Difficulty.getNumChoices('addition');
+        var choices = generateChoices(sum, 2, Math.max(sum + 2, maxSum), numChoices);
+
+        return {
+          correctAnswer: sum,
+          choices: choices,
+          groupA: Array(a).fill(animal1),
+          groupB: Array(b).fill(animal2),
+          numA: a,
+          numB: b,
+          questionText: a + ' + ' + b + ' = ?',
+          questionSubtext: 'Count all the animals!'
+        };
+      },
+
+      render: function(q) {
+        dom.gameQuestion.innerHTML =
+          '<p class="question-text">' + q.questionText + '</p>' +
+          '<p class="question-subtext">' + q.questionSubtext + '</p>';
+
+        var groupAHtml = q.groupA.map(function(a, i) {
+          return '<span class="animal-emoji" style="--i:' + i + '">' + a + '</span>';
+        }).join('');
+
+        var groupBHtml = q.groupB.map(function(a, i) {
+          return '<span class="animal-emoji" style="--i:' + (i + q.groupA.length) + '">' + a + '</span>';
+        }).join('');
+
+        dom.gameArena.innerHTML =
+          '<div class="animal-group">' + groupAHtml + '</div>' +
+          '<span class="operator-symbol">+</span>' +
+          '<div class="animal-group">' + groupBHtml + '</div>';
+
+        dom.gameChoices.innerHTML = q.choices.map(function(n) {
+          return '<button class="choice-btn big-btn" data-value="' + n + '" aria-label="' + n + '">' + n + '</button>';
+        }).join('');
+      }
+    };
+
+    // -- COMPARISON --
+    var ComparisonMode = {
+      generate: function() {
+        var level = getDifficulty('comparison');
+        var maxNum = [5, 7, 8, 10, 12, 15][Math.min(level, 6) - 1];
+        var minDiff = [2, 2, 1, 1, 1, 1][Math.min(level, 6) - 1];
+        var maxDiff = [3, 4, 3, 2, 2, 1][Math.min(level, 6) - 1];
+
+        var diff = randInt(minDiff, maxDiff);
+        var smaller = randInt(1, maxNum - diff);
+        var larger = smaller + diff;
+
+        var animalIdx1 = randInt(0, ANIMALS.length - 1);
+        var animalIdx2;
+        do { animalIdx2 = randInt(0, ANIMALS.length - 1); } while (animalIdx2 === animalIdx1);
+
+        var animal1 = ANIMALS[animalIdx1];
+        var animal2 = ANIMALS[animalIdx2];
+
+        var askMore = level === 1 ? true : Math.random() > 0.3;
+        var leftIsLarger = Math.random() > 0.5;
+
+        var leftCount = leftIsLarger ? larger : smaller;
+        var rightCount = leftIsLarger ? smaller : larger;
+
+        var correctAnswer;
+        if (askMore) {
+          correctAnswer = leftIsLarger ? 0 : 1;
+        } else {
+          correctAnswer = leftIsLarger ? 1 : 0;
+        }
+
+        return {
+          correctAnswer: correctAnswer,
+          groupA: { animals: Array(leftCount).fill(animal1), count: leftCount },
+          groupB: { animals: Array(rightCount).fill(animal2), count: rightCount },
+          questionText: askMore ? 'Which group has MORE?' : 'Which group has FEWER?'
+        };
+      },
+
+      render: function(q) {
+        dom.gameQuestion.innerHTML = '<p class="question-text">' + q.questionText + '</p>';
+        dom.gameArena.innerHTML = '';
+
+        var groupAHtml = q.groupA.animals.map(function(a, i) {
+          return '<span class="animal-emoji small" style="--i:' + i + '">' + a + '</span>';
+        }).join('');
+
+        var groupBHtml = q.groupB.animals.map(function(a, i) {
+          return '<span class="animal-emoji small" style="--i:' + i + '">' + a + '</span>';
+        }).join('');
+
+        dom.gameChoices.innerHTML =
+          '<button class="group-choice-btn" data-value="0" aria-label="Group of ' + q.groupA.count + '">' +
+            '<div class="group-animals">' + groupAHtml + '</div>' +
+            '<div class="group-count">' + q.groupA.count + '</div>' +
+          '</button>' +
+          '<button class="group-choice-btn" data-value="1" aria-label="Group of ' + q.groupB.count + '">' +
+            '<div class="group-animals">' + groupBHtml + '</div>' +
+            '<div class="group-count">' + q.groupB.count + '</div>' +
+          '</button>';
+      }
+    };
+
+    // -- RECOGNITION --
+    var RecognitionMode = {
+      generate: function() {
+        var maxNum = Difficulty.getMaxNum('recognition');
+        var target = randInt(1, maxNum);
+        var numChoices = Difficulty.getNumChoices('recognition');
+        var counts = generateChoices(target, 1, maxNum, numChoices);
+
+        var shuffledAnimals = shuffle(ANIMALS.slice()).slice(0, numChoices);
+        var groups = counts.map(function(count, i) {
+          return {
+            count: count,
+            animal: shuffledAnimals[i],
+            animals: Array(count).fill(shuffledAnimals[i])
+          };
+        });
+
+        return {
+          correctAnswer: target,
+          targetNumber: target,
+          groups: groups,
+          questionText: 'Find the group of ' + target + '!'
+        };
+      },
+
+      render: function(q) {
+        dom.gameQuestion.innerHTML = '<p class="question-text">' + q.questionText + '</p>';
+
+        dom.gameArena.innerHTML = '<div class="target-number">' + q.targetNumber + '</div>';
+
+        dom.gameChoices.innerHTML = q.groups.map(function(g) {
+          var animalsHtml = g.animals.map(function(a, i) {
+            return '<span class="animal-emoji small" style="--i:' + i + '">' + a + '</span>';
+          }).join('');
+          return '<button class="group-choice-btn" data-value="' + g.count + '" aria-label="Group of ' + g.count + '">' +
+            '<div class="group-animals">' + animalsHtml + '</div>' +
+          '</button>';
+        }).join('');
+      }
+    };
+
+    // -- SUBTRACTION --
+    var SubtractionMode = {
+      generate: function() {
+        var level = getDifficulty('subtraction');
+        var total, sub;
+        if (level === 1) {
+          total = randInt(2, 3); sub = 1;
+        } else if (level === 2) {
+          total = randInt(3, 5); sub = randInt(1, 2);
+        } else if (level === 3) {
+          total = randInt(4, 7); sub = randInt(1, Math.min(3, total - 1));
+        } else if (level === 4) {
+          total = randInt(5, 10); sub = randInt(1, Math.min(4, total - 1));
+        } else if (level === 5) {
+          total = randInt(7, 12); sub = randInt(2, Math.min(5, total - 1));
+        } else {
+          total = randInt(8, 15); sub = randInt(2, Math.min(7, total - 1));
+        }
+        var answer = total - sub;
+        var animalIdx = randInt(0, ANIMALS.length - 1);
+        var animal = ANIMALS[animalIdx];
+        var name = ANIMAL_NAMES_PLURAL[animalIdx];
+        var numChoices = Difficulty.getNumChoices('subtraction');
+        var choices = generateChoices(answer, 0, Math.max(answer + 3, total), numChoices);
+
+        return {
+          correctAnswer: answer,
+          choices: choices,
+          total: total,
+          subtract: sub,
+          animal: animal,
+          animalName: name,
+          questionText: total + ' - ' + sub + ' = ?',
+          questionSubtext: sub + ' ' + name + ' walk away!'
+        };
+      },
+
+      render: function(q) {
+        dom.gameQuestion.innerHTML =
+          '<p class="question-text">' + q.questionText + '</p>' +
+          '<p class="question-subtext">' + q.questionSubtext + '</p>';
+
+        var arenaHtml = '';
+        for (var i = 0; i < q.total; i++) {
+          var isLeaving = i >= (q.total - q.subtract);
+          var cls = 'animal-emoji' + (isLeaving ? ' leaving' : '');
+          arenaHtml += '<span class="' + cls + '" style="--i:' + i + '">' + q.animal + '</span>';
+        }
+        dom.gameArena.innerHTML = arenaHtml;
+
+        setTimeout(function() {
+          var leavingEls = dom.gameArena.querySelectorAll('.animal-emoji.leaving');
+          leavingEls.forEach(function(el) { el.classList.add('walk-away'); });
+        }, 800);
+
+        dom.gameChoices.innerHTML = q.choices.map(function(n) {
+          return '<button class="choice-btn big-btn" data-value="' + n + '" aria-label="' + n + '">' + n + '</button>';
+        }).join('');
+      }
+    };
+
+    // -- SEQUENCE --
+    var SequenceMode = {
+      generate: function() {
+        var level = getDifficulty('sequence');
+        var start, step, length;
+        if (level === 1) {
+          start = randInt(1, 3); step = 1; length = 4;
+        } else if (level === 2) {
+          start = randInt(1, 4); step = 1; length = 5;
+        } else if (level === 3) {
+          start = randInt(1, 2); step = 2; length = 4;
+        } else if (level === 4) {
+          if (Math.random() > 0.5) {
+            start = randInt(1, 5); step = 1; length = 5;
+          } else {
+            start = randInt(1, 3); step = 2; length = 5;
+          }
+        } else if (level === 5) {
+          start = randInt(1, 3); step = 3; length = 5;
+        } else {
+          var steps = [3, 5];
+          step = steps[randInt(0, 1)];
+          start = randInt(1, 3); length = 5;
+        }
+
+        var seq = [];
+        for (var i = 0; i < length; i++) { seq.push(start + i * step); }
+
+        var missingIdx;
+        if (level === 1) {
+          missingIdx = randInt(1, length - 2);
+        } else {
+          missingIdx = randInt(0, length - 1);
+        }
+
+        var answer = seq[missingIdx];
+        var numChoices = level >= 3 ? 4 : 3;
+        var choices = generateChoices(answer, Math.max(1, answer - 3), answer + 3, numChoices);
+
+        return {
+          correctAnswer: answer,
+          choices: choices,
+          sequence: seq,
+          missingIndex: missingIdx,
+          step: step,
+          questionText: "What's the missing number?",
+          questionSubtext: step > 1 ? 'Count by ' + step + 's!' : 'Count along!'
+        };
+      },
+
+      render: function(q) {
+        dom.gameQuestion.innerHTML =
+          '<p class="question-text">' + q.questionText + '</p>' +
+          '<p class="question-subtext">' + q.questionSubtext + '</p>';
+
+        var seqHtml = q.sequence.map(function(num, i) {
+          if (i === q.missingIndex) {
+            return '<span class="seq-number seq-missing" style="--i:' + i + '">?</span>';
+          }
+          return '<span class="seq-number" style="--i:' + i + '">' + num + '</span>';
+        }).join('<span class="seq-arrow">\u27A1\uFE0F</span>');
+
+        dom.gameArena.innerHTML = '<div class="sequence-row">' + seqHtml + '</div>';
+
+        dom.gameChoices.innerHTML = q.choices.map(function(n) {
+          return '<button class="choice-btn big-btn" data-value="' + n + '" aria-label="' + n + '">' + n + '</button>';
+        }).join('');
+      }
+    };
+
+    // -- SORTING --
+    var SortingMode = {
+      generate: function() {
+        var level = getDifficulty('sorting');
+        var count, maxVal, direction;
+        if (level === 1) {
+          count = 3; maxVal = 5; direction = 'asc';
+        } else if (level === 2) {
+          count = 3; maxVal = 7; direction = 'asc';
+        } else if (level === 3) {
+          count = 4; maxVal = 8; direction = Math.random() > 0.5 ? 'asc' : 'desc';
+        } else if (level === 4) {
+          count = 4; maxVal = 10; direction = Math.random() > 0.5 ? 'asc' : 'desc';
+        } else if (level === 5) {
+          count = 5; maxVal = 15; direction = Math.random() > 0.5 ? 'asc' : 'desc';
+        } else {
+          count = 5; maxVal = 20; direction = Math.random() > 0.5 ? 'asc' : 'desc';
+        }
+
+        var numbers = [];
+        var attempts = 0;
+        while (numbers.length < count && attempts < 100) {
+          var n = randInt(1, maxVal);
+          if (numbers.indexOf(n) === -1) numbers.push(n);
+          attempts++;
+        }
+
+        var sorted = numbers.slice().sort(function(a, b) {
+          return direction === 'asc' ? a - b : b - a;
+        });
+
+        var shuffled;
+        var maxShuffleAttempts = 0;
+        do {
+          shuffled = shuffle(numbers);
+          maxShuffleAttempts++;
+        } while (shuffled.join(',') === sorted.join(',') && maxShuffleAttempts < 50);
+
+        return {
+          correctAnswer: sorted,
+          displayOrder: shuffled,
+          direction: direction,
+          count: count,
+          questionText: direction === 'asc' ? 'Tap smallest to largest!' : 'Tap largest to smallest!',
+          questionSubtext: 'Tap the numbers in order'
+        };
+      },
+
+      render: function(q) {
+        state.sequentialProgress = [];
+
+        dom.gameQuestion.innerHTML =
+          '<p class="question-text">' + q.questionText + '</p>' +
+          '<p class="question-subtext">' + q.questionSubtext + '</p>';
+
+        var slotsHtml = '';
+        for (var i = 0; i < q.count; i++) {
+          slotsHtml += '<span class="sort-slot" id="sort-slot-' + i + '" style="--i:' + i + '">_</span>';
+          if (i < q.count - 1) {
+            slotsHtml += '<span class="seq-arrow">\u27A1\uFE0F</span>';
+          }
+        }
+        dom.gameArena.innerHTML = '<div class="sequence-row">' + slotsHtml + '</div>';
+
+        dom.gameChoices.innerHTML = q.displayOrder.map(function(n, i) {
+          return '<button class="sort-btn big-btn" data-value="' + n + '" style="--i:' + i + '" aria-label="' + n + '">' + n + '</button>';
+        }).join('');
+      },
+
+      handleSequentialTap: function(btn) {
+        if (state.answerLocked) return;
+
+        var tappedValue = parseInt(btn.dataset.value, 10);
+        var q = state.currentQuestion;
+        var progress = state.sequentialProgress;
+        var expectedIndex = progress.length;
+        var expectedValue = q.correctAnswer[expectedIndex];
+
+        if (tappedValue === expectedValue) {
+          progress.push(tappedValue);
+          btn.classList.add('sort-placed');
+          btn.disabled = true;
+
+          var slot = document.getElementById('sort-slot-' + expectedIndex);
+          slot.textContent = tappedValue;
+          slot.classList.add('sort-slot-filled');
+
+          Sound.playTone(523.25 + expectedIndex * 80, 0.15, 'sine');
+
+          if (progress.length === q.correctAnswer.length) {
+            state.answerLocked = true;
+            state.correctCount++;
+            state.streak++;
+            updateStarDisplay();
+
+            Feedback.showCelebration().then(function() {
+              state.answerLocked = false;
+              Game.nextQuestion();
+            });
+          }
+        } else {
+          state.answerLocked = true;
+          state.streak = 0;
+          btn.classList.add('wrong');
+
+          var allBtns = dom.gameChoices.querySelectorAll('.sort-btn');
+          allBtns.forEach(function(b) {
+            if (parseInt(b.dataset.value, 10) === expectedValue) {
+              b.classList.add('correct');
+            }
+          });
+
+          Feedback.showEncouragement().then(function() {
+            state.answerLocked = false;
+            Game.nextQuestion();
+          });
+        }
+      }
+    };
+
+    // -- SHAPE COUNTING --
+    var ShapeCountingMode = {
+      generate: function() {
+        var level = getDifficulty('shapecounting');
+        var numShapeTypes, maxTarget, totalShapes;
+        if (level === 1) {
+          numShapeTypes = 2; maxTarget = 3; totalShapes = randInt(4, 6);
+        } else if (level === 2) {
+          numShapeTypes = 2; maxTarget = 5; totalShapes = randInt(5, 8);
+        } else if (level === 3) {
+          numShapeTypes = 3; maxTarget = 5; totalShapes = randInt(7, 10);
+        } else if (level === 4) {
+          numShapeTypes = randInt(3, 4); maxTarget = 7; totalShapes = randInt(8, 14);
+        } else if (level === 5) {
+          numShapeTypes = 4; maxTarget = 8; totalShapes = randInt(12, 16);
+        } else {
+          numShapeTypes = 4; maxTarget = 10; totalShapes = randInt(14, 18);
+        }
+
+        var usedShapes = shuffle(SHAPES.slice()).slice(0, numShapeTypes);
+        var targetShape = usedShapes[0];
+
+        var targetCount = randInt(1, Math.min(maxTarget, totalShapes - (numShapeTypes - 1)));
+        var remaining = totalShapes - targetCount;
+
+        var otherShapes = usedShapes.slice(1);
+        var distribution = [];
+        for (var i = 0; i < otherShapes.length; i++) {
+          distribution.push(1);
+          remaining--;
+        }
+        while (remaining > 0) {
+          var idx = randInt(0, otherShapes.length - 1);
+          distribution[idx]++;
+          remaining--;
+        }
+
+        var allShapes = [];
+        for (var t = 0; t < targetCount; t++) {
+          allShapes.push(targetShape);
+        }
+        for (var j = 0; j < otherShapes.length; j++) {
+          for (var k = 0; k < distribution[j]; k++) {
+            allShapes.push(otherShapes[j]);
+          }
+        }
+        allShapes = shuffle(allShapes);
+
+        var numChoices = Difficulty.getNumChoices('shapecounting');
+        var choices = generateChoices(targetCount, 1, Math.max(targetCount + 2, totalShapes), numChoices);
+
+        return {
+          correctAnswer: targetCount,
+          choices: choices,
+          shapes: allShapes,
+          targetShape: targetShape,
+          questionText: 'How many ' + targetShape.namePlural + '?',
+          questionSubtext: 'Count the ' + targetShape.namePlural + '!'
+        };
+      },
+
+      render: function(q) {
+        // Show a sample of the target shape in the question
+        var sampleHtml = '<div class="shape-item ' + q.targetShape.cssClass +
+          '" style="--shape-color:' + q.targetShape.color + '; width:30px; height:30px; display:inline-block; vertical-align:middle;' +
+          (q.targetShape.name === 'triangle' ? ' border-left-width:15px; border-right-width:15px; border-bottom-width:30px;' : '') +
+          '"></div>';
+
+        dom.gameQuestion.innerHTML =
+          '<p class="question-text">How many ' + sampleHtml + ' ?</p>';
+
+        dom.gameArena.innerHTML = '<div class="shape-grid">' +
+          q.shapes.map(function(s, i) {
+            var highlight = (s.name === q.targetShape.name) ? ' shape-target' : '';
+            return '<div class="shape-item ' + s.cssClass + highlight + '" ' +
+              'style="--i:' + i + '; --shape-color:' + s.color + ';" ' +
+              'aria-label="' + s.name + '"></div>';
+          }).join('') +
+          '</div>';
+
+        dom.gameChoices.innerHTML = q.choices.map(function(n) {
+          return '<button class="choice-btn big-btn" data-value="' + n + '" aria-label="' + n + '">' + n + '</button>';
+        }).join('');
+      }
+    };
+
+    // === GAME ENGINE ===
+    var gameModes = {
+      counting: CountingMode,
+      addition: AdditionMode,
+      comparison: ComparisonMode,
+      recognition: RecognitionMode,
+      subtraction: SubtractionMode,
+      sequence: SequenceMode,
+      sorting: SortingMode,
+      shapecounting: ShapeCountingMode
+    };
+
+    var Game = {
+      startRound: function(mode) {
+        state.currentMode = mode;
+        state.questionIndex = 0;
+        state.correctCount = 0;
+        state.streak = 0;
+        state.answerLocked = false;
+
+        dom.questionTotal.textContent = getQuestionsPerRound();
+        resetStarDisplay();
+        showScreen('game-screen');
+        this.nextQuestion();
+      },
+
+      nextQuestion: function() {
+        state.questionIndex++;
+        if (state.questionIndex > getQuestionsPerRound()) {
+          this.endRound();
+          return;
+        }
+
+        dom.questionNum.textContent = state.questionIndex;
+        var mode = gameModes[state.currentMode];
+        var question = mode.generate();
+        state.currentQuestion = question;
+        mode.render(question);
+      },
+
+      handleAnswer: function(btnElement) {
+        if (state.answerLocked) return;
+        state.answerLocked = true;
+
+        var selected = parseInt(btnElement.dataset.value, 10);
+        var correct = state.currentQuestion.correctAnswer;
+        var self = this;
+
+        if (selected === correct) {
+          state.correctCount++;
+          state.streak++;
+          btnElement.classList.add('correct');
+          updateStarDisplay();
+
+          Feedback.showCelebration().then(function() {
+            state.answerLocked = false;
+            self.nextQuestion();
+          });
+        } else {
+          state.streak = 0;
+          btnElement.classList.add('wrong');
+
+          // highlight correct answer
+          var allBtns = dom.gameChoices.querySelectorAll('[data-value]');
+          allBtns.forEach(function(btn) {
+            if (parseInt(btn.dataset.value, 10) === correct) {
+              btn.classList.add('correct');
+            }
+          });
+
+          Feedback.showEncouragement().then(function() {
+            state.answerLocked = false;
+            self.nextQuestion();
+          });
+        }
+      },
+
+      endRound: function() {
+        var qpr = getQuestionsPerRound();
+        var pct = state.correctCount / qpr;
+        var stars;
+        if (pct >= 1) stars = 3;
+        else if (pct >= 0.6) stars = 2;
+        else if (pct >= 0.4) stars = 1;
+        else stars = 0;
+
+        if (stars > getBestStars(state.currentMode)) {
+          setBestStars(state.currentMode, stars);
+        }
+
+        Difficulty.adjust(state.currentMode, state.correctCount);
+        renderResults(stars);
+        showScreen('results-screen');
+        if (stars === 3) Sound.playCelebration();
+      }
+    };
+
+    // === MENU FILTERING ===
+    function updateMenuForAgeGroup() {
+      var cfg = AGE_CONFIG[state.ageGroup];
+      document.getElementById('menu-age-label').textContent = cfg.label;
+      // Show/hide mode cards based on age group
+      var cards = document.querySelectorAll('.mode-card');
+      cards.forEach(function(card) {
+        var mode = card.dataset.mode;
+        card.style.display = cfg.modes.indexOf(mode) >= 0 ? '' : 'none';
+      });
+      // Adjust grid: 2x2 for little (4 games), 2x4 for big (8 games)
+      var grid = document.querySelector('.mode-grid');
+      grid.style.maxWidth = state.ageGroup === 'little' ? '340px' : '420px';
+      updateMenuStars();
+    }
+
+    // === INITIALIZATION ===
+    function init() {
+      cacheDom();
+
+      // Splash -> Age Selection
+      document.getElementById('btn-play').addEventListener('click', function() {
+        Sound.init();
+        Sound.playTap();
+        showScreen('age-screen');
+      });
+
+      // Age selection -> Menu
+      document.querySelector('.age-grid').addEventListener('click', function(e) {
+        var card = e.target.closest('.age-card');
+        if (!card) return;
+        Sound.init();
+        Sound.playTap();
+        state.ageGroup = card.dataset.age;
+        showScreen('menu-screen');
+        updateMenuForAgeGroup();
+      });
+
+      // Menu mode selection (delegated)
+      document.querySelector('.mode-grid').addEventListener('click', function(e) {
+        var card = e.target.closest('.mode-card');
+        if (!card) return;
+        Sound.playTap();
+        Game.startRound(card.dataset.mode);
+      });
+
+      // Switch age group button
+      document.getElementById('btn-switch-age').addEventListener('click', function() {
+        Sound.playTap();
+        showScreen('age-screen');
+      });
+
+      document.getElementById('btn-back-game').addEventListener('click', function() {
+        Sound.playTap();
+        showScreen('menu-screen');
+        updateMenuStars();
+      });
+
+      // Answer choices (delegated)
+      dom.gameChoices.addEventListener('click', function(e) {
+        var btn = e.target.closest('.choice-btn') || e.target.closest('.group-choice-btn') || e.target.closest('.sort-btn');
+        if (!btn || state.answerLocked) return;
+        Sound.playTap();
+
+        var currentModeObj = gameModes[state.currentMode];
+        if (currentModeObj && currentModeObj.handleSequentialTap) {
+          currentModeObj.handleSequentialTap(btn);
+        } else {
+          Game.handleAnswer(btn);
+        }
+      });
+
+      // Results screen buttons
+      document.getElementById('btn-play-again').addEventListener('click', function() {
+        Sound.playTap();
+        Game.startRound(state.currentMode);
+      });
+
+      document.getElementById('btn-back-results').addEventListener('click', function() {
+        Sound.playTap();
+        showScreen('menu-screen');
+        updateMenuStars();
+      });
+    }
+
+    // Wait for DOM
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+  </script>
+</body>
+</html>
