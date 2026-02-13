@@ -756,6 +756,58 @@
       cursor: pointer;
     }
 
+    /* === SIGN-IN SCREEN === */
+    .google-signin-btn {
+      background: white;
+      color: var(--text-dark);
+      border: 3px solid #ddd;
+      font-size: clamp(1.1rem, 3.5vw, 1.4rem);
+      padding: 16px 32px;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .google-signin-btn:active {
+      background: #f5f5f5;
+    }
+
+    /* === USER BAR === */
+    .user-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      background: rgba(255,255,255,0.8);
+      border-radius: 15px;
+      box-shadow: var(--shadow-soft);
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .user-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid var(--sunshine-yellow);
+      object-fit: cover;
+    }
+
+    .user-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-dark);
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .signout-btn {
+      width: 40px;
+      height: 40px;
+      font-size: 1.2rem;
+    }
+
     /* === SUBTRACTION MODE === */
     .animal-emoji.leaving {
       position: relative;
@@ -985,6 +1037,27 @@
     <button class="big-btn play-btn" id="btn-play" aria-label="Play the game">Play!</button>
   </div>
 
+  <!-- SIGN-IN SCREEN -->
+  <div id="signin-screen" class="screen">
+    <div class="farm-scene" style="height:140px;">
+      <div class="sun"></div>
+      <div class="cloud cloud-1">&#9729;</div>
+      <div class="cloud cloud-2">&#9729;</div>
+      <div class="barn">&#127960;</div>
+    </div>
+    <h2 class="age-title">Welcome to Number Farm!</h2>
+    <p class="age-subtitle">Sign in to save your progress</p>
+    <button class="big-btn google-signin-btn" id="btn-google-signin" aria-label="Sign in with Google">
+      <svg width="24" height="24" viewBox="0 0 24 24" style="flex-shrink:0;">
+        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
+        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+      </svg>
+      Sign in with Google
+    </button>
+  </div>
+
   <!-- AGE SELECTION SCREEN -->
   <div id="age-screen" class="screen">
     <h2 class="age-title">Who's Playing?</h2>
@@ -1005,6 +1078,11 @@
 
   <!-- MENU SCREEN -->
   <div id="menu-screen" class="screen">
+    <div class="user-bar" id="user-bar" style="display:none;">
+      <img id="user-avatar" class="user-avatar" alt="User avatar" src="">
+      <span id="user-name" class="user-name"></span>
+      <button class="icon-btn signout-btn" id="btn-signout" aria-label="Sign out" title="Sign out">&#x1F6AA;</button>
+    </div>
     <span class="menu-age-label" id="menu-age-label"></span>
     <h2 class="menu-title">Pick a Game!</h2>
     <div class="mode-grid">
@@ -1106,9 +1184,67 @@
     </div>
   </div>
 
+  <!-- Firebase SDKs (compat version — must load synchronously before our IIFE) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
+
   <script>
   (function() {
     'use strict';
+
+    // === FIREBASE CONFIG ===
+    // TODO: Replace these values with your Firebase project config.
+    // 1. Go to https://console.firebase.google.com/
+    // 2. Create a new project (or use an existing one)
+    // 3. Go to Project Settings > General > Your apps > Add a web app
+    // 4. Copy the config object values below
+    // 5. Enable Google Sign-In: Authentication > Sign-in method > Google > Enable
+    // 6. Create Firestore: Firestore Database > Create database
+    // 7. Add your domain to Authorized domains: Authentication > Settings > Authorized domains
+    const firebaseConfig = {
+     apiKey: "AIzaSyCAuFlt4WaFI5wX6ujpmGaTqfTfUlPtT2I",
+     authDomain: "funlearning-7fdd2.firebaseapp.com",
+     projectId: "funlearning-7fdd2",
+     storageBucket: "funlearning-7fdd2.firebasestorage.app",
+     messagingSenderId: "214381425615",
+     appId: "1:214381425615:web:3a664be1938bb9d28d18ba",
+     measurementId: "G-PK902QG3LZ"
+    };
+
+    // Firebase initialization
+    var auth = null;
+    var db = null;
+    var analytics = null;
+    var googleProvider = null;
+    var firebaseReady = false;
+
+    function initFirebase() {
+      if (firebaseReady) return true;
+      if (typeof firebase === 'undefined' || !firebase.app) return false;
+      try {
+        firebase.initializeApp(firebaseConfig);
+        auth = firebase.auth();
+        db = firebase.firestore();
+        googleProvider = new firebase.auth.GoogleAuthProvider();
+        if (firebase.analytics) {
+          analytics = firebase.analytics();
+        }
+        firebaseReady = true;
+        return true;
+      } catch(e) {
+        console.warn('Firebase init failed:', e);
+        return false;
+      }
+    }
+
+    // Analytics helper — logs event only if analytics is initialized
+    function logEvent(eventName, params) {
+      if (analytics) {
+        try { analytics.logEvent(eventName, params || {}); } catch(e) {}
+      }
+    }
 
     // === CONSTANTS ===
     var ANIMALS = ['\u{1F404}','\u{1F437}','\u{1F414}','\u{1F434}','\u{1F411}','\u{1F430}'];
@@ -1181,7 +1317,13 @@
       },
       sequentialProgress: [],
       audioCtx: null,
-      audioInitialized: false
+      audioInitialized: false,
+      // Auth & session tracking
+      currentUser: null,
+      isGuest: false,
+      currentSessionRef: null,
+      sessionStartTime: null,
+      sessionHeartbeat: null
     };
 
     // helpers to access current age group's data
@@ -1196,6 +1338,184 @@
     }
     function setBestStars(mode, val) {
       state.bestStars[state.ageGroup][mode] = val;
+    }
+
+    // === FIREBASE AUTH & FIRESTORE HELPERS ===
+    function loadUserState(uid) {
+      if (!db) return Promise.resolve();
+      return db.collection('users').doc(uid).get().then(function(doc) {
+        if (doc.exists) {
+          var data = doc.data();
+          if (data.bestStars) {
+            ['little', 'big'].forEach(function(age) {
+              if (data.bestStars[age]) {
+                Object.keys(data.bestStars[age]).forEach(function(mode) {
+                  if (state.bestStars[age].hasOwnProperty(mode)) {
+                    state.bestStars[age][mode] = data.bestStars[age][mode];
+                  }
+                });
+              }
+            });
+          }
+          if (data.difficulty) {
+            ['little', 'big'].forEach(function(age) {
+              if (data.difficulty[age]) {
+                Object.keys(data.difficulty[age]).forEach(function(mode) {
+                  if (state.difficulty[age].hasOwnProperty(mode)) {
+                    state.difficulty[age][mode] = data.difficulty[age][mode];
+                  }
+                });
+              }
+            });
+          }
+          // Update last login
+          db.collection('users').doc(uid).update({
+            lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        } else {
+          // First-time user: create document
+          createUserDoc(auth.currentUser);
+        }
+      }).catch(function(e) {
+        console.warn('Failed to load user state:', e);
+      });
+    }
+
+    function createUserDoc(user) {
+      if (!db || !user) return Promise.resolve();
+      return db.collection('users').doc(user.uid).set({
+        displayName: user.displayName || '',
+        email: user.email || '',
+        photoURL: user.photoURL || '',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        lastLoginAt: firebase.firestore.FieldValue.serverTimestamp(),
+        totalGamesPlayed: 0,
+        bestStars: state.bestStars,
+        difficulty: state.difficulty
+      }).catch(function(e) {
+        console.warn('Failed to create user doc:', e);
+      });
+    }
+
+    function saveUserState() {
+      if (!db || !auth || !auth.currentUser || state.isGuest) return;
+      db.collection('users').doc(auth.currentUser.uid).update({
+        bestStars: state.bestStars,
+        difficulty: state.difficulty
+      }).catch(function(e) {
+        console.warn('Failed to save user state:', e);
+      });
+    }
+
+    function startSession(uid) {
+      if (!db) return;
+      var sessionRef = db.collection('users').doc(uid).collection('sessions').doc();
+      state.currentSessionRef = sessionRef;
+      state.sessionStartTime = Date.now();
+      sessionRef.set({
+        startedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        endedAt: null,
+        durationSeconds: 0,
+        ageGroup: null,
+        gamesPlayed: [],
+        totalRoundsPlayed: 0
+      }).catch(function(e) {
+        console.warn('Failed to start session:', e);
+      });
+      // Heartbeat every 60s to keep duration updated
+      if (state.sessionHeartbeat) clearInterval(state.sessionHeartbeat);
+      state.sessionHeartbeat = setInterval(function() {
+        if (state.currentSessionRef && state.sessionStartTime) {
+          var elapsed = Math.floor((Date.now() - state.sessionStartTime) / 1000);
+          state.currentSessionRef.update({ durationSeconds: elapsed }).catch(function(){});
+        }
+      }, 60000);
+    }
+
+    function recordGameResult(mode, ageGroup, score, totalQuestions, stars, diffLevel) {
+      if (!state.currentSessionRef || !db || state.isGuest) return;
+      var gameEntry = {
+        mode: mode,
+        ageGroup: ageGroup,
+        score: score,
+        totalQuestions: totalQuestions,
+        starsEarned: stars,
+        difficultyLevel: diffLevel,
+        playedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      state.currentSessionRef.update({
+        gamesPlayed: firebase.firestore.FieldValue.arrayUnion(gameEntry),
+        totalRoundsPlayed: firebase.firestore.FieldValue.increment(1),
+        ageGroup: ageGroup
+      }).catch(function(e) {
+        console.warn('Failed to record game result:', e);
+      });
+      // Increment user-level counter
+      if (auth && auth.currentUser) {
+        db.collection('users').doc(auth.currentUser.uid).update({
+          totalGamesPlayed: firebase.firestore.FieldValue.increment(1)
+        }).catch(function(){});
+      }
+    }
+
+    function finalizeSession() {
+      if (!state.currentSessionRef || !state.sessionStartTime) return;
+      var elapsed = Math.floor((Date.now() - state.sessionStartTime) / 1000);
+      state.currentSessionRef.update({
+        endedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        durationSeconds: elapsed
+      }).catch(function(){});
+    }
+
+    function signInWithGoogle() {
+      if (!auth || !googleProvider) return;
+      auth.signInWithPopup(googleProvider).catch(function(error) {
+        console.warn('Sign-in popup failed, trying redirect:', error);
+        // Fallback to redirect for mobile browsers that block popups
+        auth.signInWithRedirect(googleProvider).catch(function(e2) {
+          console.error('Sign-in redirect also failed:', e2);
+        });
+      });
+    }
+
+    function signOutUser() {
+      if (!auth) return;
+      logEvent('sign_out');
+      finalizeSession();
+      if (state.sessionHeartbeat) {
+        clearInterval(state.sessionHeartbeat);
+        state.sessionHeartbeat = null;
+      }
+      state.currentSessionRef = null;
+      state.sessionStartTime = null;
+      state.currentUser = null;
+      auth.signOut().then(function() {
+        state.bestStars = { little: makeStarsObj(), big: makeStarsObj() };
+        state.difficulty = { little: makeDiffObj(1), big: makeDiffObj(2) };
+        state.isGuest = false;
+        hideUserBar();
+        showScreen('splash-screen');
+      });
+    }
+
+    function updateUserBar(user) {
+      var bar = document.getElementById('user-bar');
+      var avatar = document.getElementById('user-avatar');
+      var nameEl = document.getElementById('user-name');
+      if (!bar) return;
+      if (user && !state.isGuest) {
+        avatar.src = user.photoURL || '';
+        avatar.style.display = user.photoURL ? '' : 'none';
+        nameEl.textContent = user.displayName || user.email || 'Player';
+        bar.style.display = 'flex';
+      } else {
+        bar.style.display = 'none';
+      }
+    }
+
+    function hideUserBar() {
+      var bar = document.getElementById('user-bar');
+      if (bar) bar.style.display = 'none';
     }
 
     // === DOM REFERENCES ===
@@ -1276,7 +1596,7 @@
     }
 
     // === SCREEN MANAGER ===
-    var screenIds = ['splash-screen', 'age-screen', 'menu-screen', 'game-screen', 'results-screen'];
+    var screenIds = ['splash-screen', 'signin-screen', 'age-screen', 'menu-screen', 'game-screen', 'results-screen'];
 
     function showScreen(screenId) {
       screenIds.forEach(function(id) {
@@ -2161,6 +2481,12 @@
         state.streak = 0;
         state.answerLocked = false;
 
+        logEvent('game_start', {
+          game_mode: mode,
+          age_group: state.ageGroup,
+          difficulty_level: getDifficulty(mode)
+        });
+
         dom.questionTotal.textContent = getQuestionsPerRound();
         resetStarDisplay();
         showScreen('game-screen');
@@ -2232,6 +2558,30 @@
         }
 
         Difficulty.adjust(state.currentMode, state.correctCount);
+
+        logEvent('game_end', {
+          game_mode: state.currentMode,
+          age_group: state.ageGroup,
+          score: state.correctCount,
+          total_questions: qpr,
+          stars_earned: stars,
+          difficulty_level: getDifficulty(state.currentMode),
+          accuracy_pct: Math.round(pct * 100)
+        });
+
+        // Save to Firestore (if authenticated)
+        if (!state.isGuest && state.currentUser) {
+          saveUserState();
+          recordGameResult(
+            state.currentMode,
+            state.ageGroup,
+            state.correctCount,
+            getQuestionsPerRound(),
+            stars,
+            getDifficulty(state.currentMode)
+          );
+        }
+
         renderResults(stars);
         showScreen('results-screen');
         if (stars === 3) Sound.playCelebration();
@@ -2258,11 +2608,39 @@
     function init() {
       cacheDom();
 
-      // Splash -> Age Selection
+      // Try to initialize Firebase
+      initFirebase();
+
+      // Splash -> Sign-In (or Age Selection if already authenticated)
       document.getElementById('btn-play').addEventListener('click', function() {
         Sound.init();
         Sound.playTap();
-        showScreen('age-screen');
+        if (auth && auth.currentUser) {
+          // Already signed in, go straight to age selection
+          showScreen('age-screen');
+        } else {
+          showScreen('signin-screen');
+        }
+      });
+
+      // Google Sign-In button
+      document.getElementById('btn-google-signin').addEventListener('click', function() {
+        Sound.init();
+        Sound.playTap();
+        if (!firebaseReady) {
+          initFirebase();
+        }
+        if (firebaseReady) {
+          signInWithGoogle();
+        } else {
+          alert('Firebase is not configured yet. Please add your Firebase config to the HTML file.');
+        }
+      });
+
+      // Sign-Out button
+      document.getElementById('btn-signout').addEventListener('click', function() {
+        Sound.playTap();
+        signOutUser();
       });
 
       // Age selection -> Menu
@@ -2272,8 +2650,13 @@
         Sound.init();
         Sound.playTap();
         state.ageGroup = card.dataset.age;
+        logEvent('select_age_group', { age_group: card.dataset.age });
         showScreen('menu-screen');
         updateMenuForAgeGroup();
+        // Show user bar if authenticated
+        if (!state.isGuest && state.currentUser) {
+          updateUserBar(state.currentUser);
+        }
       });
 
       // Menu mode selection (delegated)
@@ -2320,6 +2703,39 @@
         Sound.playTap();
         showScreen('menu-screen');
         updateMenuStars();
+      });
+
+      // === Firebase Auth State Listener ===
+      if (auth) {
+        auth.onAuthStateChanged(function(user) {
+          if (user) {
+            state.currentUser = user;
+            state.isGuest = false;
+            logEvent('login', { method: 'google' });
+            loadUserState(user.uid).then(function() {
+              updateUserBar(user);
+              startSession(user.uid);
+              // If currently on sign-in screen, transition to age selection
+              var signinEl = document.getElementById('signin-screen');
+              if (signinEl && signinEl.classList.contains('active')) {
+                showScreen('age-screen');
+              }
+            });
+          } else {
+            state.currentUser = null;
+            hideUserBar();
+          }
+        });
+      }
+
+      // === Page Unload — Finalize Session ===
+      window.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'hidden') {
+          finalizeSession();
+        }
+      });
+      window.addEventListener('beforeunload', function() {
+        finalizeSession();
       });
     }
 
